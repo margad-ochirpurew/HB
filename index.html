@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мишээл эгчийн 28 нас!</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Pacifico&family=Lobster&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: #fdf2f8;
+            overflow: hidden;
+            height: 100vh;
+            margin: 0;
+        }
+        .font-cursive { font-family: 'Pacifico', cursive; }
+        .font-title { font-family: 'Lobster', cursive; }
+        
+        .slide-container {
+            display: flex;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            height: 100vh;
+            width: 300vw;
+        }
+        .slide {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            text-align: center;
+            position: relative;
+            flex-shrink: 0;
+        }
+        
+        .btn-fancy {
+            background: linear-gradient(45deg, #f472b6, #db2777);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 9999px;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(219, 39, 119, 0.4);
+            transition: all 0.3s;
+        }
+
+        .gift-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.9);
+            z-index: 100;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /* Үгүй товчны шилжилт */
+        #no-btn { 
+            transition: all 0.15s ease-out;
+            white-space: nowrap;
+            z-index: 150; 
+            position: absolute;
+        }
+        #yes-btn { 
+            transition: transform 0.3s ease; 
+            z-index: 50;
+        }
+
+        .balloon {
+            position: absolute;
+            width: 40px;
+            height: 50px;
+            border-radius: 50%;
+            opacity: 0.5;
+            z-index: -1;
+            animation: float 8s infinite ease-in-out;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-120vh) rotate(20deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="balloons-bg"></div>
+
+    <!-- MAIN SLIDER -->
+    <div class="slide-container" id="slider">
+        <!-- Слайд 1: Эхлэл -->
+        <section class="slide">
+            <h1 class="text-6xl font-title text-pink-600 mb-8 animate-bounce">Төрсөн өдрийн мэнд!</h1>
+            <p class="text-xl text-gray-600 mb-12 italic">О.Мишээл эгчдээ...</p>
+            <button onclick="nextSlide()" class="btn-fancy text-2xl px-12">Дараах →</button>
+        </section>
+
+        <!-- Слайд 2: Мэндчилгээ ба Бэлэгний товч -->
+        <section class="slide">
+            <div class="max-w-lg bg-white p-10 rounded-3xl shadow-2xl border-4 border-pink-200 relative">
+                <div class="absolute -top-10 -left-10 text-5xl">🎉</div>
+                <h2 class="text-3xl font-bold text-gray-800 mb-6 leading-tight">
+                    56-гийн талыг насалсан эгчдээ төрсөн өдрийн мэнд хүргэе! 😂
+                </h2>
+                <div class="grid grid-cols-1 gap-4 mt-8">
+                    <button onclick="openGift('margad')" class="bg-blue-500 text-white py-4 rounded-xl font-bold hover:bg-blue-600 shadow-lg transform active:scale-95 transition">
+                        💎 Маргадын бэлэг
+                    </button>
+                    <button onclick="openGift('namuun')" class="bg-purple-500 text-white py-4 rounded-xl font-bold hover:bg-purple-600 shadow-lg transform active:scale-95 transition">
+                        💅 Намуунаагийн бэлэг
+                    </button>
+                </div>
+                <button onclick="goToPrank()" class="mt-10 text-pink-500 font-bold hover:underline">
+                    Цаашаа дарах... ➔
+                </button>
+            </div>
+        </section>
+
+        <!-- Слайд 3: Хөгширсөн эсэхийг асуух хэсэг -->
+        <section class="slide" id="prank-slide">
+            <div id="question-box" class="w-full h-full flex flex-col items-center justify-center relative">
+                <h1 class="text-4xl font-bold text-gray-800 mb-20" id="main-question">Та хөгшин болж байна тийм үү?</h1>
+                <div id="buttons-area" class="flex flex-col items-center justify-center gap-10">
+                    <button id="yes-btn" onclick="confirmOld()" class="bg-green-500 text-white px-12 py-5 rounded-2xl text-3xl font-bold shadow-2xl">
+                        ТИЙМ
+                    </button>
+                    <!-- mouseover болон touchstart дээр шууд зугтдаг болгосон -->
+                    <button id="no-btn" onmouseover="denyOld()" ontouchstart="denyOld()" onclick="denyOld()" class="bg-red-500 text-white px-8 py-4 rounded-xl text-xl font-bold shadow-lg">
+                        ҮГҮЙ
+                    </button>
+                </div>
+            </div>
+
+            <div id="final-result" class="hidden">
+                <h1 class="text-6xl font-title text-pink-600 mb-6">Мэдсэн юм аа! 😂</h1>
+                <p class="text-3xl font-bold text-gray-800 mb-8">Таныг хөгширч байгааг...</p>
+                <div class="text-9xl animate-pulse">👵💖✨</div>
+                <p class="mt-8 text-gray-500">28 насны мэнд хүргэе!</p>
+            </div>
+        </section>
+    </div>
+
+    <!-- GIFT OVERLAYS -->
+    <div id="margad-gift" class="gift-overlay">
+        <h1 class="text-4xl font-title text-white mb-8">Дараа нь өгнөө! 🎁</h1>
+        <div class="w-72 h-96 bg-white p-2 rounded-xl shadow-2xl rotate-3 overflow-hidden">
+            <img src="monhkey.jfif" alt="Surprise" class="w-full h-full object-cover rounded-lg" onerror="this.src='https://media.giphy.com/media/3o72F8t9TDi2xVnxOE/giphy.gif'">
+        </div>
+        <button onclick="closeGifts()" class="mt-12 bg-white text-black px-10 py-3 rounded-full font-bold">Буцах</button>
+    </div>
+
+    <div id="namuun-gift" class="gift-overlay bg-pink-600">
+        <div class="text-9xl mb-8">💅✨</div>
+        <h1 class="text-5xl font-title text-white mb-6">Маникюр хийж өгнөө!</h1>
+        <p class="text-xl text-pink-100 mb-10">Хамгийн гоё хумс, хамгийн гоё эгчдээ...</p>
+        <button onclick="closeGifts()" class="bg-white text-pink-600 px-10 py-3 rounded-full font-bold">Буцах</button>
+    </div>
+
+    <script>
+        let currentSlide = 0;
+        const slider = document.getElementById('slider');
+        const yesBtn = document.getElementById('yes-btn');
+        const noBtn = document.getElementById('no-btn');
+        
+        let noClickCount = 0;
+        const noTexts = [
+            "Үгүй гэдэгтээ итгэлтэй байна уу?",
+            "Та 28-тай шдээ",
+            "Бараг л 30 нас",
+            "Хүлээн зөвшөөрөх болсон юм биш үү?",
+            "Санаа зоволтгүй дээ бүгд л хөгширдөг",
+            "За одоо боль доо хөгшөөн...",
+            "ТҮҮХ БОЛОХ ГЭЖ БАЙНА ШД",
+            "ЗА БУУЖ ӨГЛӨӨ, ТИЙМИЙГ ДАРЬЯ!"
+        ];
+
+        function nextSlide() {
+            currentSlide = 1;
+            updateSlider();
+            fireConfettiOnce();
+        }
+
+        function goToPrank() {
+            currentSlide = 2;
+            updateSlider();
+            // Үгүй товчийг эхлэхэд нь байрлуулж өгөх
+            resetNoButton();
+        }
+
+        function updateSlider() {
+            slider.style.transform = `translateX(-${currentSlide * 100}vw)`;
+        }
+
+        function openGift(who) {
+            document.getElementById(who + '-gift').style.display = 'flex';
+        }
+
+        function closeGifts() {
+            document.querySelectorAll('.gift-overlay').forEach(el => el.style.display = 'none');
+        }
+
+        function resetNoButton() {
+            noBtn.style.position = "relative";
+            noBtn.style.left = "auto";
+            noBtn.style.top = "auto";
+        }
+
+        function denyOld() {
+            noClickCount++;
+            
+            // 1. Text Update
+            if (noClickCount <= noTexts.length) {
+                noBtn.innerText = noTexts[noClickCount - 1];
+            } else {
+                noBtn.innerText = "ЗА БУУЖ ӨГЛӨӨ!";
+            }
+
+            // 2. Yes Button Grows
+            const yesScale = 1 + (noClickCount * 1.5);
+            yesBtn.style.transform = `scale(${yesScale})`;
+
+            // 3. Jumping Logic
+            noBtn.style.position = "absolute";
+            
+            const padding = 50;
+            const slideWidth = window.innerWidth;
+            const slideHeight = window.innerHeight;
+            
+            // Товчлуур дэлгэцийн хаана ч хамаагүй үсэрнэ
+            const randomX = Math.random() * (slideWidth - noBtn.offsetWidth - padding * 2) + padding;
+            const randomY = Math.random() * (slideHeight - noBtn.offsetHeight - padding * 2) + padding;
+            
+            noBtn.style.left = randomX + 'px';
+            noBtn.style.top = randomY + 'px';
+
+            // 4. Final Stage - Yes button covers the whole screen
+            if (noClickCount > 8) {
+                yesBtn.style.position = "absolute";
+                yesBtn.style.inset = "0";
+                yesBtn.style.width = "100%";
+                yesBtn.style.height = "100%";
+                yesBtn.style.display = "flex";
+                yesBtn.style.alignItems = "center";
+                yesBtn.style.justifyContent = "center";
+                yesBtn.style.borderRadius = "0";
+                yesBtn.style.zIndex = "200";
+                yesBtn.innerText = "ТИЙМ ЭЭ, БИ ХӨГШИН! 😂";
+                noBtn.style.display = "none"; // Эцэст нь Үгүй-г бүр мөсөн алга болгоно
+            }
+        }
+
+        function confirmOld() {
+            document.getElementById('question-box').classList.add('hidden');
+            document.getElementById('final-result').classList.remove('hidden');
+            yesBtn.style.display = "none";
+            noBtn.style.display = "none";
+            fireContinuousConfetti();
+        }
+
+        function fireConfettiOnce() {
+            confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+        }
+
+        function fireContinuousConfetti() {
+            const end = Date.now() + 5000;
+            const colors = ['#ec4899', '#f472b6', '#ffffff'];
+            (function frame() {
+                confetti({ particleCount: 3, angle: 60, spread: 55, origin: { x: 0 }, colors: colors });
+                confetti({ particleCount: 3, angle: 120, spread: 55, origin: { x: 1 }, colors: colors });
+                if (Date.now() < end) requestAnimationFrame(frame);
+            }());
+        }
+
+        window.onload = () => {
+            const bg = document.getElementById('balloons-bg');
+            for(let i=0; i<15; i++) {
+                const b = document.createElement('div');
+                b.className = 'balloon';
+                b.style.left = Math.random()*100 + 'vw';
+                b.style.bottom = '-100px';
+                b.style.backgroundColor = `hsl(${Math.random()*360}, 70%, 80%)`;
+                b.style.animationDelay = Math.random()*8 + 's';
+                bg.appendChild(b);
+            }
+        };
+    </script>
+</body>
+</html>
